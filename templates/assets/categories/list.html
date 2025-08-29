@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Asset Categories{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="mb-3">Add / Edit Category</h5>
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3"><label class="form-label">Name</label>{{ form.name }}</div>
+            <div class="mb-3"><label class="form-label">Short Name</label>{{ form.short_name }}</div>
+            <div class="mb-3"><label class="form-label">Asset Type</label>{{ form.asset_type }}</div>
+            <div class="form-check mb-3">
+              {{ form.is_bulk }} <label class="form-check-label">Bulk Item</label>
+            </div>
+            <button class="btn btn-primary" type="submit" name="_save_category" value="1">Save</button>
+          </form>
+          <hr/>
+          <h6 class="mb-2">Add Field to Category</h6>
+          <form method="get" class="mb-2 d-flex gap-2">
+            <select name="category" class="form-select">
+              <option value="">Select Category</option>
+              {% for c in categories %}
+                <option value="{{ c.id }}" {% if selected_category_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }} ({{ c.short_name }})</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-outline-secondary" type="submit">Choose</button>
+          </form>
+          {% if field_form %}
+          <form method="post" class="border rounded p-2">
+            {% csrf_token %}
+            <input type="hidden" name="category" value="{{ selected_category_id }}" />
+            <div class="mb-2"><label class="form-label">Field Name</label>{{ field_form.name }}</div>
+            <div class="mb-2"><label class="form-label">Short Name</label>{{ field_form.short_name }}</div>
+            <div class="mb-2"><label class="form-label">Type</label>{{ field_form.field_type }}</div>
+            <div class="form-check mb-2">{{ field_form.required }} <label class="form-check-label">Required</label></div>
+            <div class="mb-2"><label class="form-label">Select Options</label>{{ field_form.options }}</div>
+            <button class="btn btn-success" type="submit" name="_add_field" value="1">Add Field</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="mb-3">Categories</h5>
+          <div class="table-responsive">
+            <table class="table">
+              <thead><tr><th>Name</th><th>Type</th><th>Bulk</th><th style="width:160px">Actions</th></tr></thead>
+              <tbody>
+                {% for c in categories %}
+                <tr>
+                  <td>{{ c.name }} ({{ c.short_name }})</td>
+                  <td>{{ c.get_asset_type_display }}</td>
+                  <td>{{ c.is_bulk|yesno:"Yes,No" }}</td>
+                  <td>
+                    <a class="btn btn-sm btn-secondary" href="{% url 'asset_category_edit' c.id %}">Edit</a>
+                    <a class="btn btn-sm btn-danger" href="{% url 'asset_category_delete' c.id %}">Delete</a>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-muted">No categories yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

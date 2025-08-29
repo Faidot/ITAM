@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Request #{{ req.id }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Request #{{ req.id }}</h4>
+    <div>
+      {% if user.is_superuser and req.status == 'pending' %}
+        <form class="d-inline" method="post" action="{% url 'asset_request_approve' req.id %}">{% csrf_token %}<button class="btn btn-success">Approve</button></form>
+        <form class="d-inline" method="post" action="{% url 'asset_request_reject' req.id %}">{% csrf_token %}<button class="btn btn-danger">Reject</button></form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <div class="row">
+        <div class="col-md-6"><strong>Requester:</strong> {{ req.requester.username }}</div>
+        <div class="col-md-6"><strong>Status:</strong> {{ req.get_status_display }}</div>
+      </div>
+      <div class="mt-2"><strong>Note:</strong> {{ req.note|default:'-' }}</div>
+    </div>
+  </div>
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <h5 class="mb-3">Items</h5>
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>Asset</th><th>Requested</th><th>Assigned</th></tr></thead>
+          <tbody>
+            {% for it in req.items.all %}
+            <tr>
+              <td>{{ it.asset.asset_id }} — {{ it.asset.name }}</td>
+              <td>{{ it.qty_requested }}</td>
+              <td>{{ it.qty_assigned }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if req.status != 'pending' %}
+      <div class="mt-2"><strong>Decision note:</strong> {{ req.decision_note|default:'-' }}</div>
+      <div class="text-muted">Decided at: {{ req.decided_at|date:'Y-m-d H:i'|default:'-' }}</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+

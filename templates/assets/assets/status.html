@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}Change Status — {{ asset.asset_id }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-6">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h4 class="mb-3">Change Asset Status</h4>
+          <p class="text-muted mb-2">Asset: <strong>{{ asset.asset_id }}</strong> — {{ asset.name }}</p>
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">Status</label>
+              <select class="form-select" name="status" id="statusSelect" required>
+                {% for value, label in choices %}
+                  <option value="{{ value }}" {% if asset.status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div id="assignControls" class="row g-3" style="display:none;">
+              <div class="col-md-6">
+                <label class="form-label">Assign to User</label>
+                <select class="form-select" name="user">
+                  <option value="">-- None --</option>
+                  {% for u in users %}<option value="{{ u.id }}">{{ u.username }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Assign to Department</label>
+                <select class="form-select" name="department">
+                  <option value="">-- None --</option>
+                  {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6" id="qtyRow" style="display:none;">
+                <label class="form-label">Quantity (bulk only)</label>
+                <input type="number" class="form-control" name="qty" min="1" value="1" />
+              </div>
+            </div>
+            <div id="noteControls" class="row g-3" style="display:none;">
+              <div class="col-12">
+                <label class="form-label">Note</label>
+                <textarea class="form-control" name="note" rows="3" placeholder="Add an optional note for this status change..."></textarea>
+              </div>
+              <div class="col-md-6" id="salePriceRow" style="display:none;">
+                <label class="form-label">Sale Price</label>
+                <input type="number" class="form-control" name="sale_price" id="salePriceInput" step="0.01" min="0" placeholder="0.00" />
+              </div>
+              <div class="col-md-6" id="buyerNameRow" style="display:none;">
+                <label class="form-label">Buyer Name</label>
+                <input type="text" class="form-control" name="buyer_name" id="buyerNameInput" maxlength="200" />
+              </div>
+              <div class="col-12" id="buyerAddressRow" style="display:none;">
+                <label class="form-label">Buyer Address</label>
+                <textarea class="form-control" name="buyer_address" id="buyerAddressInput" rows="2"></textarea>
+              </div>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+              <a href="{% url 'asset_detail' asset.id %}" class="btn btn-secondary">Cancel</a>
+              <button class="btn btn-primary" type="submit">Update</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    var sel = document.getElementById('statusSelect');
+    var assign = document.getElementById('assignControls');
+    var qtyRow = document.getElementById('qtyRow');
+    var note = document.getElementById('noteControls');
+    var saleRow = document.getElementById('salePriceRow');
+    var saleInput = document.getElementById('salePriceInput');
+    var buyerNameRow = document.getElementById('buyerNameRow');
+    var buyerNameInput = document.getElementById('buyerNameInput');
+    var buyerAddressRow = document.getElementById('buyerAddressRow');
+    var buyerAddressInput = document.getElementById('buyerAddressInput');
+    function refresh(){
+      if (!sel) return;
+      var v = sel.value;
+      if (v === 'assigned') {
+        assign.style.display = '';
+        // Show qty for bulk categories only (server cannot know directly; keep visible and let server validate)
+        qtyRow.style.display = '';
+        note.style.display = 'none';
+        saleRow.style.display = 'none';
+        if (saleInput) saleInput.required = false;
+        buyerNameRow.style.display = 'none';
+        buyerAddressRow.style.display = 'none';
+        if (buyerNameInput) buyerNameInput.required = false;
+        if (buyerAddressInput) buyerAddressInput.required = false;
+      } else {
+        assign.style.display = 'none';
+        qtyRow.style.display = 'none';
+        // For maintenance/retired/sold show note; for sold also sale price
+        if (v === 'maintenance' || v === 'retired' || v === 'for_sale' || v === 'sold') {
+          note.style.display = '';
+          var sold = (v === 'sold');
+          saleRow.style.display = sold ? '' : 'none';
+          if (saleInput) saleInput.required = sold;
+          buyerNameRow.style.display = sold ? '' : 'none';
+          buyerAddressRow.style.display = sold ? '' : 'none';
+          if (buyerNameInput) buyerNameInput.required = sold;
+          if (buyerAddressInput) buyerAddressInput.required = sold;
+        } else {
+          note.style.display = 'none';
+          saleRow.style.display = 'none';
+          if (saleInput) saleInput.required = false;
+          buyerNameRow.style.display = 'none';
+          buyerAddressRow.style.display = 'none';
+          if (buyerNameInput) buyerNameInput.required = false;
+          if (buyerAddressInput) buyerAddressInput.required = false;
+        }
+      }
+    }
+    if (sel){ sel.addEventListener('change', refresh); refresh(); }
+  });
+</script>
+{% endblock %}
+

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Return Assets{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h4 class="mb-3">Return Assets</h4>
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">Assignment</label>
+              <select class="form-select" name="assignment" id="assignmentSelect" required>
+                <option value="">Select assignment</option>
+                {% for asg in assignments %}
+                  <option value="{{ asg.id }}" data-remaining="{{ asg.qty_remaining }}" data-bulk="{% if asg.asset.category.is_bulk %}1{% else %}0{% endif %}">
+                    {{ asg.asset.asset_id }} — {% if asg.user %}User: {{ asg.user.username }}{% elif asg.department %}Dept: {{ asg.department.name }}{% endif %} (Remaining: {{ asg.qty_remaining }})
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Quantity</label>
+              <input type="number" class="form-control" name="qty" id="qtyInput" min="1" value="1" required />
+              <small class="text-muted" id="qtyHelp"></small>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+              <a href="{% url 'asset_list' %}" class="btn btn-secondary">Cancel</a>
+              <button class="btn btn-primary" type="submit">Return</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    var sel = document.getElementById('assignmentSelect');
+    var qty = document.getElementById('qtyInput');
+    var help = document.getElementById('qtyHelp');
+    function applyLimits(){
+      var opt = sel && sel.options[sel.selectedIndex];
+      if (!opt || !qty) return;
+      var remaining = parseInt(opt.getAttribute('data-remaining') || '1');
+      var isBulk = (opt.getAttribute('data-bulk') || '0') === '1';
+      qty.max = Math.max(remaining, 1);
+      qty.min = 1;
+      if (!isBulk){
+        qty.value = 1;
+        qty.readOnly = true;
+      } else {
+        qty.readOnly = false;
+        if (parseInt(qty.value || '0') > remaining){ qty.value = remaining; }
+        if (parseInt(qty.value || '0') < 1){ qty.value = 1; }
+      }
+      if (help){ help.textContent = 'You can return up to ' + remaining + (isBulk ? ' items.' : ' item.'); }
+    }
+    if (sel){ sel.addEventListener('change', applyLimits); applyLimits(); }
+  });
+  </script>
+{% endblock %}

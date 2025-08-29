@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Edit Asset Category{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="mb-3">Edit Asset Category</h5>
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3"><label class="form-label">Name</label>{{ form.name }}</div>
+            <div class="mb-3"><label class="form-label">Short Name</label>{{ form.short_name }}</div>
+            <div class="mb-3"><label class="form-label">Asset Type</label>{{ form.asset_type }}</div>
+            <div class="form-check mb-3">{{ form.is_bulk }} <label class="form-check-label">Bulk Item</label></div>
+            <div class="d-flex gap-2">
+              <a href="{% url 'asset_category_list' %}" class="btn btn-secondary">Cancel</a>
+              <button class="btn btn-primary" type="submit" name="_save_category" value="1">Save</button>
+            </div>
+          </form>
+          <hr/>
+          <h6 class="mb-3">Fields</h6>
+          <ul class="list-group mb-3">
+            {% for f in fields %}
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>{{ f.name }} ({{ f.short_name }}) — {{ f.get_field_type_display }}{% if f.required %} • Required{% endif %}</span>
+                <form method="post" action="{% url 'asset_category_field_delete' category.id f.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </li>
+            {% empty %}
+              <li class="list-group-item text-muted">No fields yet.</li>
+            {% endfor %}
+          </ul>
+          <form method="post" class="border rounded p-2">
+            {% csrf_token %}
+            <div class="mb-2"><label class="form-label">Field Name</label>{{ field_form.name }}</div>
+            <div class="mb-2"><label class="form-label">Short Name</label>{{ field_form.short_name }}</div>
+            <div class="mb-2"><label class="form-label">Type</label>{{ field_form.field_type }}</div>
+            <div class="form-check mb-2">{{ field_form.required }} <label class="form-check-label">Required</label></div>
+            <div class="mb-2"><label class="form-label">Select Options</label>{{ field_form.options }}</div>
+            <button class="btn btn-success" type="submit" name="_add_field" value="1">Add Field</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

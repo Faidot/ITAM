@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% block title %}Asset {{ asset.asset_id }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  {% if current_status_note %}
+  <div class="alert alert-info mb-3">
+    {{ current_status_note }}
+  </div>
+  {% endif %}
+  <div class="row g-4">
+    <!-- Left: Asset Info card -->
+    <div class="col-lg-5">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="mb-3">Asset Info</h5>
+          <dl class="row">
+            <dt class="col-sm-4">Asset ID</dt><dd class="col-sm-8">{{ asset.asset_id }}</dd>
+            <dt class="col-sm-4">Name</dt><dd class="col-sm-8">{{ asset.name }}</dd>
+            <dt class="col-sm-4">Category</dt><dd class="col-sm-8">{{ asset.category.name }}</dd>
+            <dt class="col-sm-4">Company</dt><dd class="col-sm-8">{{ asset.company.name }} ({{ asset.company.short_name }})</dd>
+            <dt class="col-sm-4">Serial No</dt><dd class="col-sm-8">{{ asset.serial_no|default:'-' }}</dd>
+            <dt class="col-sm-4">Manufacturer</dt><dd class="col-sm-8">{{ asset.manufacturer|default:'-' }}</dd>
+            <dt class="col-sm-4">Purchase Date</dt><dd class="col-sm-8">{{ asset.purchase_date|date:'Y-m-d'|default:'-' }}</dd>
+            <dt class="col-sm-4">Unit Price</dt><dd class="col-sm-8">{{ asset.unit_price|default:'-' }}</dd>
+            <dt class="col-sm-4">Quantity</dt><dd class="col-sm-8">{{ asset.qty }}</dd>
+            <dt class="col-sm-4">Total Price</dt><dd class="col-sm-8">{{ asset.total_price|default:'-' }}</dd>
+            {% if asset.category.is_bulk %}
+            <dt class="col-sm-4">Quantity (A/V/T)</dt><dd class="col-sm-8">{{ asset.assigned_qty }}/{{ asset.available_qty }}/{{ asset.qty }}</dd>
+            {% endif %}
+            <dt class="col-sm-4">Assigned</dt>
+            <dd class="col-sm-8">
+              {% if asset.assigned_to_user %}
+                User: {{ asset.assigned_to_user.username }}
+              {% elif asset.assigned_to_department %}
+                Department: {{ asset.assigned_to_department.name }}
+              {% else %}
+                -
+              {% endif %}
+            </dd>
+            <dt class="col-sm-4">Status</dt><dd class="col-sm-8">{{ asset.get_status_display }}</dd>
+            {% if asset.status == 'sold' %}
+            <dt class="col-sm-4">Sale Price</dt><dd class="col-sm-8">{{ asset.sale_price|default:'-' }}</dd>
+            <dt class="col-sm-4">Sale Date</dt><dd class="col-sm-8">{{ asset.sale_date|date:'Y-m-d H:i'|default:'-' }}</dd>
+            <dt class="col-sm-4">Buyer</dt><dd class="col-sm-8">{{ asset.buyer_name|default:'-' }}</dd>
+            <dt class="col-sm-4">Buyer Address</dt><dd class="col-sm-8">{{ asset.buyer_address|linebreaksbr|default:'-' }}</dd>
+            {% endif %}
+          </dl>
+          <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary icon-only" href="{% url 'asset_list' %}" title="Back"><i class="bi bi-arrow-left"></i></a>
+            <a class="btn btn-primary icon-only" href="{% url 'asset_edit' asset.id %}" title="Edit"><i class="bi bi-pencil"></i></a>
+            <a class="btn btn-info icon-only" href="{% url 'asset_status' asset.id %}" title="Change Status"><i class="bi bi-sliders"></i></a>
+            {% if asset.status == 'sold' %}
+            <a class="btn btn-outline-success icon-only" href="{% url 'asset_receipt' asset.id %}" title="Sale Receipt"><i class="bi bi-receipt"></i></a>
+            {% endif %}
+            <a class="btn btn-danger icon-only" href="{% url 'asset_delete' asset.id %}" title="Delete"><i class="bi bi-trash"></i></a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Right: two half-height cards (QR and Spec) -->
+    <div class="col-lg-7">
+      <div class="card shadow-sm mb-4">
+        <div class="card-body d-flex flex-column align-items-center justify-content-center" style="min-height: 220px;">
+          <h5 class="mb-3 w-100">QR Code</h5>
+          <canvas id="assetQrCanvas" width="180" height="180"></canvas>
+          <small class="text-muted mt-2">Scan for Asset ID</small>
+        </div>
+      </div>
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="mb-3">Asset Spec</h5>
+          <ul class="list-group">
+            {% for v in values %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <span>{{ v.category_field.name }}</span>
+              <span>{{ v.value|default:'-' }}</span>
+            </li>
+            {% empty %}
+            <li class="list-group-item text-muted">No custom fields.</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      <div class="card shadow-sm mt-4">
+        <div class="card-body">
+          <h5 class="mb-3">Active Assignments</h5>
+          <div class="table-responsive">
+            <table class="table">
+              <thead><tr><th>To</th><th>Qty</th><th>Assigned At</th></tr></thead>
+              <tbody>
+                {% for asg in active_assignments %}
+                <tr>
+                  <td>{% if asg.user %}User: {{ asg.user.username }}{% elif asg.department %}Dept: {{ asg.department.name }}{% endif %}</td>
+                  <td>{{ asg.qty_remaining }}/{{ asg.qty_assigned }}</td>
+                  <td>{{ asg.assigned_at|date:'Y-m-d H:i' }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" class="text-muted">No active assignments.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Full-width bottom activity card -->
+  <div class="row g-4 mt-1">
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="mb-3">Activity</h5>
+          <div class="table-responsive">
+            <table class="table">
+              <thead><tr><th>Date</th><th>Actor</th><th>Event</th><th>Qty</th><th>Target</th><th>Message</th></tr></thead>
+              <tbody>
+                {% for ev in asset.activities.all %}
+                <tr>
+                  <td>{{ ev.created_at|date:'Y-m-d H:i' }}</td>
+                  <td>{{ ev.actor.username|default:'-' }}</td>
+                  <td>{{ ev.get_event_display }}</td>
+                  <td>{{ ev.qty|default:'-' }}</td>
+                  <td>{% if ev.target_user %}User: {{ ev.target_user.username }}{% elif ev.target_department %}Dept: {{ ev.target_department.name }}{% else %}-{% endif %}</td>
+                  <td>{{ ev.message|default:'-' }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted">No activity yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    var canvas = document.getElementById('assetQrCanvas');
+    try {
+      if (canvas && window.QRious) {
+        var qr = new QRious({ element: canvas, value: '{{ asset.asset_id }}', size: 180, level: 'M' });
+      }
+    } catch(e) {}
+  });
+</script>
+{% endblock %}
+

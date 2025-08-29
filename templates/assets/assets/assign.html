@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Assign Asset{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h4 class="mb-3">Assign Asset</h4>
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label d-block">Assets</label>
+              <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="assetsDropdownBtn">
+                  Select assets <span class="badge bg-primary ms-2" id="assetsSelectedCount">0</span>
+                </button>
+                <div class="dropdown-menu p-3" style="max-height: 320px; overflow:auto; width: 420px;">
+                  <input type="text" class="form-control mb-2" placeholder="Search assets..." id="assetSearchInput" />
+                  <div id="assetsChecklist">
+                    {% for a in assets %}
+                      <div class="form-check">
+                        <input class="form-check-input asset-check" type="checkbox" value="{{ a.id }}" id="asset_{{ a.id }}" {% if selected_asset and selected_asset.id == a.id %}checked{% endif %}>
+                        <label class="form-check-label" for="asset_{{ a.id }}">{{ a.asset_id }} — {{ a.name }}</label>
+                      </div>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+              <div id="assetsHiddenInputs"></div>
+              <select name="assets" id="assetsMulti" multiple class="d-none">
+                {% for a in assets %}
+                  <option value="{{ a.id }}" {% if selected_asset and selected_asset.id == a.id %}selected{% endif %}></option>
+                {% endfor %}
+              </select>
+              {% if selected_asset %}
+                <input type="hidden" name="asset" value="{{ selected_asset.id }}" />
+              {% endif %}
+              {% if selected_asset %}
+                <small class="text-muted d-block mt-1">Preselected asset is already checked; you can choose more.</small>
+              {% endif %}
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Assign to User</label>
+                <select class="form-select" name="user">
+                  <option value="">-- None --</option>
+                  {% for u in users %}
+                    <option value="{{ u.id }}">{{ u.username }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Assign to Department</label>
+                <select class="form-select" name="department">
+                  <option value="">-- None --</option>
+                  {% for d in departments %}
+                    <option value="{{ d.id }}">{{ d.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Quantity (bulk only)</label>
+                <input type="number" min="1" class="form-control" name="qty" value="1" />
+                <small class="text-muted">Ignored for non-bulk assets.</small>
+              </div>
+            </div>
+            <div class="alert alert-info mt-3">Select either a user or a department. If both are selected, the user takes precedence.</div>
+            <div class="d-flex justify-content-end gap-2">
+              <a href="{% url 'asset_list' %}" class="btn btn-secondary">Cancel</a>
+              <button class="btn btn-primary" type="submit">Assign</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% block extra_js %}
+<script>
+  function syncSelectedAssets(){
+    const checks = document.querySelectorAll('.asset-check');
+    const container = document.getElementById('assetsHiddenInputs');
+    const hiddenMulti = document.getElementById('assetsMulti');
+    const countEl = document.getElementById('assetsSelectedCount');
+    if (!container) return;
+    container.innerHTML = '';
+    if (hiddenMulti) Array.from(hiddenMulti.options).forEach(function(opt){ opt.selected = false; });
+    let n = 0;
+    checks.forEach(function(ch){
+      if (ch.checked){
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'assets';
+        input.value = ch.value;
+        container.appendChild(input);
+        n++;
+        if (hiddenMulti) {
+          const opt = Array.from(hiddenMulti.options).find(o => o.value === ch.value);
+          if (opt) opt.selected = true;
+        }
+      }
+    });
+    if (countEl) countEl.textContent = n;
+  }
+  function filterAssets(){
+    const q = (document.getElementById('assetSearchInput')?.value || '').toLowerCase();
+    document.querySelectorAll('#assetsChecklist .form-check').forEach(function(row){
+      const text = row.textContent.toLowerCase();
+      row.style.display = text.includes(q) ? '' : 'none';
+    });
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    document.querySelectorAll('.asset-check').forEach(function(ch){ ch.addEventListener('change', syncSelectedAssets); });
+    document.getElementById('assetSearchInput')?.addEventListener('input', filterAssets);
+    syncSelectedAssets();
+  });
+</script>
+{% endblock %}
+{% endblock %}
+

@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Edit Company{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="mb-3">Edit Company</h5>
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">Company Name</label>
+              {{ form.name }}
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Short Name</label>
+              {{ form.short_name }}
+            </div>
+            <div class="d-flex gap-2">
+              <a href="{% url 'company_list' %}" class="btn btn-secondary">Cancel</a>
+              <button class="btn btn-primary" type="submit">Save</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

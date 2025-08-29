@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row g-4">
+    <div class="col-md-3">
+      <div class="card shadow-sm border-0 text-center py-3">
+        <div class="card-body">
+          <i class="bi bi-people-fill text-primary" style="font-size: 2rem;"></i>
+          <h6 class="mt-2">Total Users</h6>
+          <h4 class="fw-bold">{{ stats.users }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm border-0 text-center py-3">
+        <div class="card-body">
+          <i class="bi bi-person-check-fill text-success" style="font-size: 2rem;"></i>
+          <h6 class="mt-2">Approved Users</h6>
+          <h4 class="fw-bold">{{ stats.approved }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm border-0 text-center py-3">
+        <div class="card-body">
+          <i class="bi bi-person-x-fill text-warning" style="font-size: 2rem;"></i>
+          <h6 class="mt-2">Pending Users</h6>
+          <h4 class="fw-bold">{{ stats.pending }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm border-0 text-center py-3">
+        <div class="card-body">
+          <i class="bi bi-shield-lock-fill text-success" style="font-size: 2rem;"></i>
+          <h6 class="mt-2">Admins</h6>
+          <h4 class="fw-bold">{{ stats.admins|default:0 }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

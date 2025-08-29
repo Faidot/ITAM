@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="container mt-4" style="min-height: 100vh; overflow-y: auto;">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h3 class="card-title mb-4">My Profile</h3>
+          {% if messages %}
+            {% for message in messages %}
+              {% if message.tags == 'profile' or message.tags == 'error' %}
+                <div class="alert alert-danger text-center py-2 mb-2 profile-error-message" role="alert">{{ message }}</div>
+              {% endif %}
+            {% endfor %}
+            <script>
+              setTimeout(function() {
+                document.querySelectorAll('.profile-error-message').forEach(function(el) {
+                  el.remove();
+                });
+              }, 2000);
+            </script>
+          {% endif %}
+          <form id="profileForm" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-4 text-center">
+              <img id="profileImg" src="{% if user.profile.image and user.profile.image.url %}{{ user.profile.image.url }}{% else %}https://randomuser.me/api/portraits/men/32.jpg{% endif %}" alt="Profile Picture" class="rounded-circle" style="width: 90px; height: 90px; object-fit: cover; box-shadow: 0 2px 8px #0d6efd22;">
+            </div>
+            <div class="mb-3">
+              <label for="profile_image" class="form-label">Change Profile Picture</label>
+              <input type="file" class="form-control" id="profile_image" name="profile_image" accept="image/*">
+            </div>
+            <!-- Basic Info Section -->
+            <h5 class="mt-4 mb-2">Basic Info</h5>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" class="form-control" id="username" name="username" value="{{ user.username }}" readonly>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" class="form-control" id="email" name="email" value="{{ user.email }}" required>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="first_name" class="form-label">First Name</label>
+                <input type="text" class="form-control" id="first_name" name="first_name" value="{{ user.first_name }}">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="last_name" class="form-label">Last Name</label>
+                <input type="text" class="form-control" id="last_name" name="last_name" value="{{ user.last_name }}">
+              </div>
+            </div>
+            <!-- Contact Section -->
+            <h5 class="mt-4 mb-2">Contact</h5>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="phone" class="form-label">Phone</label>
+                <input type="text" class="form-control" id="phone" name="phone" value="{{ user.profile.phone }}" placeholder="Optional">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="address" class="form-label">Address</label>
+                <input type="text" class="form-control" id="address" name="address" value="{{ user.profile.address }}" placeholder="Optional">
+              </div>
+            </div>
+            <!-- Personal Section -->
+            <h5 class="mt-4 mb-2">Personal</h5>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="date_of_birth" class="form-label">Date of Birth</label>
+                <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" value="{{ user.profile.date_of_birth|date:'Y-m-d' }}" placeholder="Optional">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="gender" class="form-label">Gender</label>
+                <select class="form-control" id="gender" name="gender">
+                  <option value="" {% if not user.profile.gender %}selected{% endif %}>Select</option>
+                  <option value="Male" {% if user.profile.gender == 'Male' %}selected{% endif %}>Male</option>
+                  <option value="Female" {% if user.profile.gender == 'Female' %}selected{% endif %}>Female</option>
+                  <option value="Other" {% if user.profile.gender == 'Other' %}selected{% endif %}>Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="bio" class="form-label">Bio</label>
+              <textarea class="form-control" id="bio" name="bio" rows="3" placeholder="Optional">{{ user.profile.bio }}</textarea>
+            </div>
+            <!-- Social Section -->
+            <h5 class="mt-4 mb-2">Social</h5>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="linkedin" class="form-label">LinkedIn</label>
+                <input type="url" class="form-control" id="linkedin" name="linkedin" value="{{ user.profile.linkedin }}" placeholder="Optional">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="github" class="form-label">GitHub</label>
+                <input type="url" class="form-control" id="github" name="github" value="{{ user.profile.github }}" placeholder="Optional">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Profile</button>
+          </form>
+          <script>
+            // Add custom pulse animation for profile update notification
+            var style = document.createElement('style');
+            style.innerHTML = `
+              .profile-update-pulse {
+                animation: profilePulse 2s;
+              }
+              @keyframes profilePulse {
+                0% { transform: scale(1); opacity: 1; }
+                50% { transform: scale(1.5); opacity: 0.7; }
+                100% { transform: scale(1); opacity: 1; }
+              }
+            `;
+            document.head.appendChild(style);
+            document.getElementById('profileForm').addEventListener('submit', function(e) {
+              e.preventDefault();
+              var form = e.target;
+              var formData = new FormData(form);
+              fetch('/profile/', {
+                method: 'POST',
+                headers: {
+                  'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+              })
+              .then(response => response.json())
+              .then(data => {
+                if (data.success && data.image_url) {
+                  document.getElementById('profileImg').src = data.image_url + '?t=' + new Date().getTime();
+                  if (window.updateHeaderAvatar) {
+                    window.updateHeaderAvatar(data.image_url);
+                  }
+                }
+                // Show notification dot and animation on bell icon
+                var notifDot = document.querySelector('.notification-dot');
+                if (notifDot) {
+                  notifDot.style.background = '#219653';
+                  notifDot.style.boxShadow = '0 0 8px #219653';
+                  notifDot.style.display = 'block';
+                  notifDot.classList.add('profile-update-pulse');
+                  setTimeout(function() {
+                    notifDot.style.background = '#ff6a00';
+                    notifDot.style.boxShadow = '0 0 8px #ff6a00';
+                    notifDot.classList.remove('profile-update-pulse');
+                  }, 2000);
+                }
+              })
+              .catch(err => {
+                // Optionally show an error message
+              });
+            });
+          </script>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

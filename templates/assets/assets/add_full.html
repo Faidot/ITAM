@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Add Asset{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">Add Asset</h4>
+            <a href="{% url 'asset_list' %}" class="btn btn-outline-secondary">Back to Assets</a>
+          </div>
+          <form id="addAssetForm" method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+              <div class="col-12"><label class="form-label">Asset Name</label>{{ form.name }}</div>
+              <div class="col-md-6"><label class="form-label">Category</label>{{ form.category }}</div>
+              <div class="col-md-6"><label class="form-label">Company</label>{{ form.company }}</div>
+              <div class="col-md-6" id="serialField"><label class="form-label">Serial No</label>{{ form.serial_no }}</div>
+              <div class="col-md-6"><label class="form-label">Manufacturer</label>{{ form.manufacturer }}</div>
+              <div class="col-md-6"><label class="form-label">Purchase Date</label>{{ form.purchase_date }}</div>
+              <div class="col-md-6"><label class="form-label">Unit Price</label>{{ form.unit_price }}</div>
+              <div class="col-md-6" id="qtyField"><label class="form-label">Quantity</label>{{ form.qty }}</div>
+              <div class="col-md-6">
+                <label class="form-label">Total Price</label>
+                <input type="text" class="form-control" id="totalPrice" value="" readonly>
+              </div>
+            </div>
+            <div id="dynamicFields" class="mt-3"></div>
+            <div class="d-flex justify-content-end gap-2 mt-3">
+              <a href="{% url 'asset_list' %}" class="btn btn-secondary">Cancel</a>
+              <div class="btn-group">
+                <button class="btn btn-primary" type="submit" name="add_another" value="no">Save & Finish</button>
+                <button class="btn btn-outline-primary" type="submit" name="add_another" value="yes">Save & Add Another</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% block extra_js %}
+<script>
+  const categoryMeta = JSON.parse('{{ categories_meta|escapejs }}');
+  function parseNumber(val){ var x = parseFloat(val); return isNaN(x) ? 0 : x; }
+  function updateTotal(){
+    const select = document.getElementById('assetCategorySelect');
+    const meta = categoryMeta[select ? select.value : null] || null;
+    const unit = document.getElementById('id_unit_price');
+    const qty = document.getElementById('id_qty');
+    const out = document.getElementById('totalPrice');
+    if (!out) return;
+    const unitVal = parseNumber(unit ? unit.value : 0);
+    const qtyVal = parseNumber(qty ? qty.value : 1);
+    out.value = ((meta && meta.bulk) ? unitVal * qtyVal : unitVal).toFixed(2);
+  }
+  function updateForCategory(){
+    const select = document.getElementById('assetCategorySelect');
+    const meta = categoryMeta[select ? select.value : null] || null;
+    const qtyField = document.getElementById('qtyField');
+    const serialField = document.getElementById('serialField');
+    if (qtyField) qtyField.style.display = (meta && meta.bulk) ? 'block' : 'none';
+    if (serialField) serialField.style.display = (meta && meta.bulk) ? 'none' : 'block';
+    const dyn = document.getElementById('dynamicFields');
+    if (dyn) {
+      dyn.innerHTML='';
+      if (meta && meta.fields) {
+        meta.fields.forEach(function(f){
+          var wrapper = document.createElement('div');
+          wrapper.className = 'mb-3';
+          var label = document.createElement('label');
+          label.className = 'form-label';
+          label.textContent = f.name;
+          var input;
+          if (f.field_type === 'select') {
+            input = document.createElement('select'); input.className='form-select'; input.name='dyn_'+f.id;
+            (f.options||[]).forEach(function(o){ var op=document.createElement('option'); op.value=o; op.textContent=o; input.appendChild(op); });
+          } else {
+            input = document.createElement('input'); input.className='form-control'; input.name='dyn_'+f.id; input.type = (f.field_type==='number'?'number':(f.field_type==='date'?'date':'text'));
+          }
+          if (f.required) input.required = true;
+          wrapper.appendChild(label); wrapper.appendChild(input); dyn.appendChild(wrapper);
+        });
+      }
+    }
+    updateTotal();
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    updateForCategory();
+    document.getElementById('assetCategorySelect')?.addEventListener('change', updateForCategory);
+    document.getElementById('id_unit_price')?.addEventListener('input', updateTotal);
+    document.getElementById('id_qty')?.addEventListener('input', updateTotal);
+  });
+</script>
+{% endblock %}
+{% endblock %}
+

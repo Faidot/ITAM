@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Departments{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="mb-3">Add Department</h5>
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">Company</label>
+              {{ form.company }}
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Department Name</label>
+              {{ form.name }}
+            </div>
+            <button class="btn btn-primary" type="submit">Save</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="mb-3">Departments</h5>
+          <div class="table-responsive">
+            <table class="table">
+              <thead><tr><th>Company</th><th>Department</th><th style="width:140px">Actions</th></tr></thead>
+              <tbody>
+                {% for d in departments %}
+                <tr>
+                  <td>{{ d.company.name }}</td>
+                  <td>{{ d.name }}</td>
+                  <td>
+                    <a class="btn btn-sm btn-secondary" href="{% url 'department_edit' d.id %}">Edit</a>
+                    <a class="btn btn-sm btn-danger" href="{% url 'department_delete' d.id %}">Delete</a>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" class="text-muted">No departments yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
